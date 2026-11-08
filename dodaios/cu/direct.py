@@ -325,6 +325,7 @@ class Probes:
     foreground_elevated: Callable[[], bool | None]
     process_elevated: Callable[[], bool | None]
     secure_input: Callable[[], bool | None]
+    session_blocker: Callable[[], str | None] = lambda: None
 
 
 def _macos_missing(permission_ids: tuple[str, ...]) -> list[tuple[str, str]]:
@@ -347,6 +348,7 @@ def _macos_missing(permission_ids: tuple[str, ...]) -> list[tuple[str, str]]:
 
 
 def default_probes() -> Probes:
+    from dodaios.platform.session_control import macos_session_blocker
     from dodaios.platform import detect_platform  # noqa: PLC0415
     from dodaios.platform.input_isolation import (  # noqa: PLC0415
         macos_secure_input_enabled,
@@ -365,6 +367,7 @@ def default_probes() -> Probes:
         foreground_elevated=windows_foreground_window_is_elevated,
         process_elevated=windows_process_is_elevated,
         secure_input=macos_secure_input_enabled,
+        session_blocker=macos_session_blocker,
     )
 
 
@@ -394,6 +397,9 @@ def readiness(
                 "operate. Computer control needs a logged-in desktop.",
             )
     if platform == "darwin":
+        session_problem = probes.session_blocker()
+        if session_problem:
+            return Blocker("desktop_session_unavailable", session_problem)
         wanted = ("screen_recording",)
         if need_input:
             wanted += ("accessibility", "event_posting")
