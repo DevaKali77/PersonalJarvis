@@ -124,11 +124,41 @@ async def _settle(session) -> None:
     await asyncio.gather(*session._control_tasks, return_exceptions=True)
 
 
+@both_providers
+async def test_hangup_after_socket_disconnect_is_not_a_failed_session(call, make_provider):
+    from starlette.websockets import WebSocketDisconnect
+
+    live = call(make_provider())
+    async def disconnected(frame):
+        if frame.get("type") == "audio_closed":
+            raise WebSocketDisconnect(code=1006)
+    live.session._send_json = disconnected
+    await live.session.end(reason="hotkey")
+    assert live.session._closed.is_set()
+    assert live.session._hangup_reason == "hotkey"
+    # A duplicate close remains harmless.
+    await live.session.end(reason="hotkey")
+
+
 # 1. Readiness probe before open_session ---------------------------------------
 
 # Hang guard only, never the measured quantity: a loaded CI runner can stretch
 # the session setup before the probe (data dir, ledger, prompt) past a second.
 _HANG_GUARD_S = 30.0
+
+
+@both_providers
+async def test_native_session_forwards_explicit_pause_to_provider(call, make_provider):
+    cfg = _config()
+    cfg.speech = SimpleNamespace(vad_silence_ms=700)
+    live = call(make_provider(), config=cfg)
+    try:
+        await live.start()
+        opened = live.provider.opened_with[0]
+        assert opened.turn_pause_ms == 700
+        assert opened.end_of_speech_sensitivity == 'low'
+    finally:
+        await live.session.end(reason='test')
 
 
 def test_the_refusal_budget_keeps_the_one_second_release_slo():
@@ -752,3 +782,9 @@ async def test_turn_language_reaches_the_provider_before_the_response(tmp_path, 
             ]
     finally:
         session._ledger.close()
+
+
+@pytest.mark.parametrize('raw,expected', [(0,None),(None,None),(700,700),(100,500),(9000,5000),('bad',None)])
+def test_native_voice_honors_explicit_thinking_pause(raw,expected):
+    config=SimpleNamespace(speech=SimpleNamespace(vad_silence_ms=raw))
+    assert native.native_turn_pause_ms(config)==expected

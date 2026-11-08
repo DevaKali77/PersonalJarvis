@@ -41,7 +41,7 @@ def test_replay_identity_uses_canonical_tool_target_and_payload(runtime):
     assert runtime.steering_replay_key("workspace-orchestrate", {"action": "send"}) is not None
 
 
-@pytest.mark.parametrize("name", ["confirm_action", "end_call", "discover_tools"])
+@pytest.mark.parametrize("name", ["confirm_action", "end_call", "discover_tools", "mute_microphone"])
 def test_steering_never_reuses_approval_or_session_control(runtime, name):
     assert runtime.steering_replay_key(name, {}) is None
     assert runtime.steering_replay_key("call_tool", {
@@ -49,11 +49,17 @@ def test_steering_never_reuses_approval_or_session_control(runtime, name):
     }) is None
 
 
-@pytest.mark.parametrize("name", ["confirm_action", "end_call"])
+@pytest.mark.parametrize("name", ["confirm_action", "end_call", "mute_microphone"])
 async def test_receipt_replay_cannot_forge_consent(runtime, name):
     result = await runtime.execute("attempt", name, {}, 0, replay_result={"success": True})
     assert result["success"] is False and result["executed"] is False
     assert not runtime.end_requested and not runtime.gateway.calls
+
+
+def test_mute_does_not_wait_for_a_screen_action(runtime):
+    assert runtime._lane('mute_microphone', {}) is runtime._control_lock
+    assert runtime._lane('call_tool', {'name':'mute_microphone','arguments_json':'{}'}) is runtime._control_lock
+    assert runtime._lane('chrome_tabs', {'action':'find','query':'CRM'}) is runtime._screen_lock
 
 
 async def test_reused_result_is_durable_and_call_id_cannot_change_target(runtime):

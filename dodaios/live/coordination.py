@@ -56,7 +56,22 @@ def conversation_rules(executor: str) -> str:
         "keep talking. Treat update and style wishes as preferences for the whole task. Pass "
         f"corrections of running work to {executor} at once; never say it cannot be changed. "
         "Say the takeaway. Never read out tables, lists, diffs, code or logs. "
+        "For a clear command, act with the available tools instead of handing routine "
+        "window, tab or shortcut operations back to the user. Ask for approval only when "
+        "the action or tool requires it; do not invent extra permission questions. "
+        "Do not claim a memory was saved or an action completed without its successful tool receipt. "
+        "Do not invent the user's name or call them Dave from an example or prior guess; "
+        "omit their name unless verified. A request to greet a person beside the user means "
+        "speak the greeting aloud, not send a message or create a biography. "
+        "Answer briefly and avoid unsolicited follow up questions. For did you hear me, "
+        "acknowledge briefly and wait; never finish the user's unfinished sentence. "
     )
+
+
+VOICE_SELF_CONTROL_RULE: Final[str] = (
+    "For an explicit mute yourself or stop listening request, call mute_microphone; "
+    "give one brief confirmation and no new question. Do not claim you cannot mute. "
+)
 
 
 __all__ = [

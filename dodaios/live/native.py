@@ -19,6 +19,7 @@ from dodaios.core.runtime_refs import get_supervisor_tool_gateway
 from dodaios.core.tool_budget import VOICE_TOOL_BUDGET_S
 from dodaios.cu.direct import COMPUTER_CONTROL_RULES
 from dodaios.live.coordination import (
+    VOICE_SELF_CONTROL_RULE,
     NAMED_TOOLS,
     ON_SCREEN_RULE,
     TEAM_TALK_RULE,
@@ -50,6 +51,13 @@ _TOOL_DEADLINE_S = VOICE_TOOL_BUDGET_S
 _SESSION_TOOLS = frozenset({
     "end_call", "discover_tools", "call_tool", "confirm_action", "task_status",
     "computer", "take_appshot",
+    "open_app",
+    "open_chatgpt_chat",
+    "chatgpt_task",
+    "desktop_chat_context",
+    "show_desktop",
+    "mute_microphone",
+    "chrome_tabs",
 })
 # Under a declaration budget (a provider's ``tool_declaration_budget_tokens``
 # or ``[voice].realtime_tool_declaration_budget_tokens``, the smaller wins), at
@@ -189,6 +197,15 @@ def _log_late_probe(task: asyncio.Future) -> None:
         log.info("Native voice readiness probe answered late: %s", task.result())
 
 
+def native_turn_pause_ms(config: Any) -> int | None:
+    """Honor the same explicit Thinking pause as the other voice engines."""
+    try:
+        value = int(getattr(getattr(config, 'speech', None), 'vad_silence_ms', 0) or 0)
+    except (TypeError, ValueError):
+        return None
+    return max(500, min(5000, value)) if value > 0 else None
+
+
 class NativeLiveVoiceSession(LiveVoiceSession):
     """Reuse native turn mechanics, without the legacy heuristic delegate loop."""
 
@@ -224,6 +241,8 @@ class NativeLiveVoiceSession(LiveVoiceSession):
                 else f"Speak {self._language}. "
             )
             cfg = RealtimeSessionConfig(
+                turn_pause_ms=native_turn_pause_ms(self._config),
+                end_of_speech_sensitivity="low" if native_turn_pause_ms(self._config) else None,
                 model=model,
                 language=self._language,
                 voice=getattr(settings, "voice", "") or "",
@@ -234,6 +253,7 @@ class NativeLiveVoiceSession(LiveVoiceSession):
                     + " "
                     + language_rule
                     + conversation_rules("your tools")
+                    + VOICE_SELF_CONTROL_RULE
                     + "Use your tools directly "
                     "for actions, private information and current facts. Use discover_tools and "
                     "call_tool for any tool not declared directly. "
@@ -841,4 +861,12 @@ class NativeLiveVoiceSession(LiveVoiceSession):
             else:
                 await asyncio.to_thread(self._ledger.close)
         self._closed.set()
-        await self._send_json({"type": "audio_closed"})
+        # The browser may close its socket before hangup cleanup finishes.
+        # Cleanup has succeeded; a lost final receipt must not turn a normal
+        # hangup into a failed voice session.
+        from starlette.websockets import WebSocketDisconnect
+
+        try:
+            await self._send_json({"type": "audio_closed"})
+        except (WebSocketDisconnect, ConnectionError):
+            log.debug("Voice peer disconnected before the closing receipt")

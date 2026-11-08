@@ -269,6 +269,7 @@ class JarvisBarRenderer:
         drop_elapsed: float = 0.0,
         surface_mode: str | None = None,
         connect_look: controls.ConnectLook | None = None,
+        pixel_ratio: float = 1.0,
     ) -> Image.Image:
         actual = surface_mode or mode
         motion = (
@@ -302,14 +303,17 @@ class JarvisBarRenderer:
             call_ring=call_ring,
         )
         # Cached frames belong to the shared component; never mutate them.
-        frame = controls.render_pet_strip(state, strip_scale()).copy()
-        layout = controls.pet_strip_layout(strip_scale())
+        # Backing pixels and UI coordinates are separate on Retina screens.
+        # Render glyphs at native density rather than magnifying a 1x bitmap.
+        scale = strip_scale() * max(1.0, min(3.0, float(pixel_ratio)))
+        frame = controls.render_pet_strip(state, scale).copy()
+        layout = controls.pet_strip_layout(scale)
         _, x0, x1 = next(slot for slot in layout.slots if slot[0] == "orb")
-        cx, cy = (x0 + x1) / 2, WIN_H / 2
+        cx, cy = (x0 + x1) / 2, layout.height / 2
         pill_h = layout.pill[3] - layout.pill[1]
         r = max(2, pill_h * 0.16)
         draw = ImageDraw.Draw(frame)
-        width = max(1, round(strip_scale() * 2))
+        width = max(1, round(scale * 2))
         backdrop = controls.PET_FILL_HOVER if hovered_action == "orb" else controls.PET_FILL
         clear_r = pill_h * 0.40
 
@@ -347,7 +351,7 @@ class JarvisBarRenderer:
                 )
         if drop_state == DROP_STATE_ARMED:
             draw.rounded_rectangle(
-                layout.pill, radius=WIN_H / 2, outline=controls.PET_ORB_HIGHLIGHT, width=width
+                layout.pill, radius=layout.height / 2, outline=controls.PET_ORB_HIGHLIGHT, width=width
             )
         return frame
 
