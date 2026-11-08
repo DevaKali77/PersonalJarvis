@@ -18,7 +18,7 @@ from pathlib import Path
 
 # Dependency-free import (no numpy/PIL): this module stays cheap enough for the
 # IPC proxy and the pure unit tests.
-from dodaios.ui.dodaiosbar.modes import ACTIVE_VOICE_MODES, DICTATION_MODES, NOTICE_MODES
+from dodaios.ui.dodaiosbar.modes import ACTIVE_VOICE_MODES, CONNECT_MODES, DICTATION_MODES, NOTICE_MODES
 
 
 # --------------------------------------------------------------------------- #
@@ -58,11 +58,36 @@ def resolve_click(
         return "mute"
     if action == "speaker":
         return "speaker"
-    if action == "orb" and prompt_mode:
+    if action == "orb" and prompt_mode and mode not in ACTIVE_VOICE_MODES:
         return "prompt_mode_toggle"
     if action in ("orb", "call"):
         return "hangup" if mode in ACTIVE_VOICE_MODES else "talk"
     return "none"
+
+
+def control_hint(action: str | None, mode: str, *, muted: bool = False,
+                 speaker_muted: bool = False, prompt_mode: bool = False,
+                 prompt_paused: bool = False) -> str:
+    """Name the actual action and current state, using the click resolver's modes."""
+    if action == 'bell':
+        return 'Open a text chat'
+    if action == 'mic_mute':
+        return 'Microphone muted — click to unmute' if muted else 'Mute microphone'
+    if action == 'speaker':
+        return 'Assistant audio muted — click to unmute' if speaker_muted else 'Mute assistant audio'
+    if action in {'orb', 'call'}:
+        if mode in NOTICE_MODES:
+            return 'Action unavailable — check the app for details'
+        if mode in DICTATION_MODES:
+            return 'Discard dictation' if action == 'orb' else 'Dictation in progress'
+        if mode in CONNECT_MODES:
+            return 'Connecting to voice service — click to cancel'
+        if mode in ACTIVE_VOICE_MODES:
+            return 'End voice conversation'
+        if action == 'orb' and prompt_mode:
+            return 'Resume dictation mode' if prompt_paused else 'Pause dictation mode'
+        return 'Start voice conversation'
+    return 'Drag to move the bar'
 
 
 def default_bottom_center(

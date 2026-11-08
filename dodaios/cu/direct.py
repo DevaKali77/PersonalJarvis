@@ -75,6 +75,8 @@ _SCROLL_DIRECTIONS = frozenset({"up", "down", "left", "right"})
 #: the GPT-Live backend instructions and the native live instructions so the
 #: loop behaves the same on every provider.
 COMPUTER_CONTROL_RULES = (
+    "For show my desktop or move all windows aside, use show_desktop on macOS. "
+    "Do not claim this requires a missing permission without a tool result. "
     "Computer control: you drive the computer tool yourself; there is no separate "
     "computer-use agent. Each call returns a fresh screenshot; coordinates are its pixels "
     "with its frame_id, used only in a call's first step. To open an application, use "

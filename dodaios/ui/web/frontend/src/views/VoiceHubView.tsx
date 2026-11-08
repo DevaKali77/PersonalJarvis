@@ -9,6 +9,7 @@ import { DictionaryView } from "@/views/DictionaryView";
 import { ShortcutsTab } from "@/views/voice/ShortcutsTab";
 import { LanguageTab } from "@/views/voice/LanguageTab";
 import { VoiceApiKeysTab } from "@/views/voice/VoiceApiKeysTab";
+import { MacControlAccess } from "@/views/voice/MacControlAccess";
 
 /**
  * Combined voice section — everything that turns speech into text, behind one
@@ -60,6 +61,7 @@ export function VoiceHubView() {
         subtitle={t("voice.hub.subtitle")}
       />
       <SectionTabBar tabs={TABS} align="center" />
+      <MacControlAccess />
       {/* min-h-0 is load-bearing: without it a flex child with its own
           scroll container grows past the viewport instead of scrolling. */}
       <div className="min-h-0 flex-1 overflow-hidden">

@@ -54,6 +54,7 @@ _SESSION_TOOLS = frozenset({
     "open_chatgpt_chat",
     "chatgpt_task",
     "desktop_chat_context",
+    "show_desktop",
 })
 # Under a declaration budget (a provider's ``tool_declaration_budget_tokens``
 # or ``[voice].realtime_tool_declaration_budget_tokens``, the smaller wins), at
