@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from dodaios.core.agent_brief import AGENT_BRIEF_RULE
 from dodaios.cu.direct import COMPUTER_CONTROL_RULES
 from dodaios.live.coordination import (
+    VOICE_SELF_CONTROL_RULE,
     ON_SCREEN_RULE,
     TEAM_TALK_RULE,
     WORK_STATUS_RULE,
@@ -110,6 +111,7 @@ class LiveConfig(BaseModel):
                 "snapshot, confirm a capture only after take_appshot succeeds, never describe "
                 "the old image as current. "
                 + WORK_STATUS_RULE
+                + VOICE_SELF_CONTROL_RULE
                 + ON_SCREEN_RULE
                 + TEAM_TALK_RULE
                 + AGENT_BRIEF_RULE

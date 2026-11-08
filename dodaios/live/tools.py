@@ -63,15 +63,15 @@ _REQUEST_TEXT_CHARS = 1200
 # 2026-10-14, a busy catalog sorted show_on_screen past the budget).
 _PRIORITY_TOOLS = frozenset({"find-app-action", "run-app-action", *NAMED_TOOLS})
 # Declared under its canonical name in every mode (see ``declarations``).
-_DIRECT_TOOLS = frozenset({"computer", "take_appshot", "open_app", "open_chatgpt_chat", "chatgpt_task", "desktop_chat_context", "show_desktop"})
+_DIRECT_TOOLS = frozenset({"computer", "take_appshot", "open_app", "open_chatgpt_chat", "chatgpt_task", "desktop_chat_context", "show_desktop", "mute_microphone", "chrome_tabs"})
 # One screen, one mouse: these never run side by side, and a result that
 # arrives after the user asked for something else describes a screen that has
 # moved on. ``computer_use`` is the delegated vehicle for the same screen.
-_SCREEN_TOOLS = _DIRECT_TOOLS | CU_VEHICLE_TOOL_NAMES
+_SCREEN_TOOLS = (_DIRECT_TOOLS - {"mute_microphone"}) | CU_VEHICLE_TOOL_NAMES
 # The hang-up question is asked once: its state changes across an await.
 # ``confirm_action`` takes its pending approval in one step and then runs the
 # approved effect, which must not hold anything else up.
-_CONTROL_TOOLS = frozenset({"end_call"})
+_CONTROL_TOOLS = frozenset({"end_call", "mute_microphone"})
 # After the user moves on, an action that is about to finish still answers its
 # own call; only one that keeps running becomes a background task.
 MOVE_ON_GRACE_S = 0.6
@@ -1047,7 +1047,7 @@ class LiveTools:
         if call is None:
             return None
         name, args = call
-        if name in _BUILTIN_TOOLS or self._reads_only(name, args):
+        if name in _BUILTIN_TOOLS or name in _CONTROL_TOOLS or self._reads_only(name, args):
             return None
         return json.dumps([name, args], sort_keys=True, ensure_ascii=False)
 

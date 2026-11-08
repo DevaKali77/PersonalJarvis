@@ -75,6 +75,8 @@ _SCROLL_DIRECTIONS = frozenset({"up", "down", "left", "right"})
 #: the GPT-Live backend instructions and the native live instructions so the
 #: loop behaves the same on every provider.
 COMPUTER_CONTROL_RULES = (
+    "For an existing Chrome tab or the Chrome window with most tabs, use chrome_tabs. "
+    "Do not ask the user to perform a routine tab-search shortcut; resolve and activate the target. "
     "For show my desktop or move all windows aside, use show_desktop on macOS. "
     "Do not claim this requires a missing permission without a tool result. "
     "Computer control: you drive the computer tool yourself; there is no separate "
