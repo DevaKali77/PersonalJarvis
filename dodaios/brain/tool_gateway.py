@@ -131,6 +131,8 @@ class BrainSupervisorToolGateway:
         tools = self._live_tools()
         from dodaios.plugins.tool.open_chatgpt_chat import OpenChatGPTChatTool
         tools[OpenChatGPTChatTool.name] = OpenChatGPTChatTool()
+        from dodaios.plugins.tool.desktop_chat_context import DesktopChatContextTool
+        tools[DesktopChatContextTool.name] = DesktopChatContextTool()
         context = peek_computer_use_context()
         dispatcher = getattr(tools.get("computer_use"), "_dispatch", None)
         if context is not None and dispatcher is not None:

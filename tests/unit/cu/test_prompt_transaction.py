@@ -28,11 +28,12 @@ async def test_prompt_mutations_use_the_safety_executor(monkeypatch, deny):
         return "reply"
 
     monkeypatch.setattr(flow, "run_prompt_flow", transaction)
+    monkeypatch.setattr(flow, "require_foreground_application", lambda _app: None)
     ctx = SimpleNamespace(user_utterance="send hello", config={}, memory_read=None, trace_id=uuid4())
     result = await flow.dispatch_prompt_flow(None, ctx, prompt="hello", target="chat", timeout_s=3, language="en")
     assert result.success == (deny is None)
-    assert [call[0] for call in calls] == (["type_text"] if deny == "type_text" else ["type_text", "hotkey"])
-    assert all(call[1]["_expected_window_signature"] == "signature" for call in calls)
+    assert [call[0] for call in calls] == (["open_app", "type_text"] if deny == "type_text" else ["open_app", "type_text", "hotkey"])
+    assert all(call[1]["_expected_window_signature"] == "signature" for call in calls[1:])
     assert all(call[2]["user_utterance"] == ctx.user_utterance for call in calls)
 
 

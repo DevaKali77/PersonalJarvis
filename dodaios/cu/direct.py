@@ -92,6 +92,8 @@ COMPUTER_CONTROL_RULES = (
     "the requested window is visible: take a fresh screenshot to verify a request to show it. "
     "After an app launch, refresh the screenshot before any further computer action; "
     "the foreground target and previous frame IDs may have changed. "
+    "For this chat or select that in a native ChatGPT/Codex window, use desktop_chat_context. "
+    "It reads the selected native chat locally; browser ChatGPT is a separate destination. "
     "For a ChatGPT prompt and completed reply, use chatgpt_task with the exact existing chat "
     "title and exact prompt; ask for missing details. Follow pending work with task_status, "
     "never resubmit it or report completion before its verified result. "

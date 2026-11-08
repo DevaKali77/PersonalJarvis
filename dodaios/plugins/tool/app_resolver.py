@@ -363,6 +363,10 @@ def _resolve_darwin(normalized_without_exe: str) -> LaunchTarget:
     else is handed to the system app-launcher. No branch raises (AD-6).
     """
     canonical = _EXE_ALIASES_DARWIN.get(normalized_without_exe, normalized_without_exe)
+    # The desktop assistant may also have an interactive CLI on PATH.
+    # Keep its registered GUI alias ahead of that unrelated executable.
+    if normalized_without_exe in {"codex", "chatgpt"}:
+        return LaunchTarget("open_a", canonical)
     # Direct CLI tool on PATH -> launch it as an executable.
     on_path = shutil.which(normalized_without_exe)
     if on_path:
